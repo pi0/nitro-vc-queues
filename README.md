@@ -19,13 +19,6 @@ Note: `vercel:queue` only fires when deployed to Vercel. Locally you can still h
 
 ## Deploy
 
-1. Push this repo to GitHub and import it on Vercel (zero config — Nitro detects the preset).
-2. In the Vercel dashboard, enable **Queues** for the project and create the `orders` and `notifications` topics (matching the names in [nitro.config.ts](nitro.config.ts)).
-3. Redeploy. Nitro emits a `_vercel/queues/consumer` function with the `experimentalTriggers` Vercel needs to wire the topics to your consumer.
-4. Open the deployed URL and `POST /api/enqueue` with `{ "topic": "orders", "message": { ... } }`. Messages land in the consumer function, which logs via the `vercel:queue` hook — visible under **Logs** in the dashboard.
-
-Or with the Vercel CLI:
-
 ```bash
 pnpm build
 npx vercel deploy --prebuilt
