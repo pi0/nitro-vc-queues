@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Nitro + Vercel Queues</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #0b0d10;
+        --panel: #14181d;
+        --border: #242a31;
+        --text: #e6edf3;
+        --muted: #8b949e;
+        --accent: #ffcc00;
+        --ok: #3fb950;
+        --err: #f85149;
+        font-family:
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 2rem 1rem;
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+      }
+      main {
+        max-width: 880px;
+        margin: 0 auto;
+      }
+      h1 {
+        margin: 0 0 0.25rem;
+        font-size: 1.5rem;
+        font-weight: 600;
+      }
+      p.lede {
+        margin: 0 0 1.5rem;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      p.lede code {
+        background: var(--panel);
+        padding: 0.1rem 0.35rem;
+        border-radius: 4px;
+        font-size: 0.85em;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+      }
+      @media (max-width: 640px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 1rem;
+      }
+      .panel h2 {
+        margin: 0 0 0.75rem;
+        font-size: 0.95rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .panel h2::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+      textarea {
+        width: 100%;
+        min-height: 120px;
+        background: var(--bg);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 0.6rem;
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 0.82rem;
+        resize: vertical;
+      }
+      textarea:focus {
+        outline: none;
+        border-color: var(--accent);
+      }
+      button {
+        margin-top: 0.6rem;
+        width: 100%;
+        padding: 0.55rem 0.9rem;
+        background: var(--accent);
+        color: #000;
+        border: none;
+        border-radius: 6px;
+        font-weight: 600;
+        font-size: 0.88rem;
+        cursor: pointer;
+      }
+      button:hover:not(:disabled) {
+        filter: brightness(1.1);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .log {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 0.75rem 1rem;
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 0.8rem;
+        max-height: 320px;
+        overflow-y: auto;
+      }
+      .log-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.5rem;
+      }
+      .log-header strong {
+        font-size: 0.85rem;
+      }
+      .log-header button {
+        margin: 0;
+        width: auto;
+        padding: 0.25rem 0.6rem;
+        background: transparent;
+        color: var(--muted);
+        border: 1px solid var(--border);
+        font-size: 0.75rem;
+        font-weight: 400;
+      }
+      .log-entry {
+        padding: 0.35rem 0;
+        border-bottom: 1px solid var(--border);
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0.75rem;
+        align-items: baseline;
+      }
+      .log-entry:last-child {
+        border-bottom: none;
+      }
+      .log-entry .time {
+        color: var(--muted);
+        font-size: 0.72rem;
+      }
+      .log-entry.ok .topic {
+        color: var(--ok);
+      }
+      .log-entry.err .topic {
+        color: var(--err);
+      }
+      .log-entry .topic {
+        font-weight: 600;
+      }
+      .log-entry .detail {
+        color: var(--muted);
+        word-break: break-all;
+      }
+      .empty {
+        color: var(--muted);
+        font-style: italic;
+      }
+      footer {
+        margin-top: 1.5rem;
+        color: var(--muted);
+        font-size: 0.8rem;
+        text-align: center;
+      }
+      footer a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Nitro + Vercel Queues</h1>
+      <p class="lede">
+        Click send to <code>POST /api/enqueue</code>. On Vercel, the <code>vercel:queue</code> hook
+        picks the message up — check the <a href="/_logs" target="_blank" rel="noopener noreferrer">function logs in the dashboard</a>.
+      </p>
+
+      <div class="grid">
+        <section class="panel" data-topic="orders">
+          <h2>orders</h2>
+          <textarea data-payload>
+{
+  "id": "order_123",
+  "items": ["book", "pen"]
+}</textarea
+          >
+          <button data-send>Send to orders</button>
+        </section>
+
+        <section class="panel" data-topic="notifications">
+          <h2>notifications</h2>
+          <textarea data-payload>
+{
+  "to": "user@example.com",
+  "subject": "Hello from the queue"
+}</textarea
+          >
+          <button data-send>Send to notifications</button>
+        </section>
+      </div>
+
+      <div class="log">
+        <div class="log-header">
+          <strong>Activity</strong>
+          <button id="clear">Clear</button>
+        </div>
+        <div id="log-body"><div class="empty">No messages sent yet.</div></div>
+      </div>
+
+      <footer>
+        Built with <a href="https://nitro.build">Nitro</a> ·
+        <a href="https://hono.dev">Hono</a> ·
+        <a href="https://vercel.com/docs/queues">Vercel Queues</a>
+      </footer>
+    </main>
+
+    <script type="module">
+      const logBody = document.getElementById("log-body");
+      let empty = true;
+
+      function addLog(topic, ok, detail) {
+        if (empty) {
+          logBody.innerHTML = "";
+          empty = false;
+        }
+        const entry = document.createElement("div");
+        entry.className = `log-entry ${ok ? "ok" : "err"}`;
+        entry.innerHTML = `
+          <span class="time">${new Date().toLocaleTimeString()}</span>
+          <span><span class="topic">${topic}</span> <span class="detail">${detail}</span></span>
+        `;
+        logBody.prepend(entry);
+      }
+
+      document.getElementById("clear").addEventListener("click", () => {
+        logBody.innerHTML = `<div class="empty">No messages sent yet.</div>`;
+        empty = true;
+      });
+
+      for (const panel of document.querySelectorAll(".panel")) {
+        const topic = panel.dataset.topic;
+        const textarea = panel.querySelector("[data-payload]");
+        const button = panel.querySelector("[data-send]");
+
+        button.addEventListener("click", async () => {
+          let message;
+          try {
+            message = JSON.parse(textarea.value);
+          } catch (e) {
+            addLog(topic, false, `invalid JSON: ${e.message}`);
+            return;
+          }
+
+          button.disabled = true;
+          try {
+            const res = await fetch("/api/enqueue", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ topic, message }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+              addLog(topic, true, `queued → messageId=${data.messageId}`);
+            } else {
+              addLog(topic, false, `${res.status} ${data.message ?? res.statusText}`);
+            }
+          } catch (e) {
+            addLog(topic, false, `network error: ${e.message}`);
+          } finally {
+            button.disabled = false;
+          }
+        });
+      }
+    </script>
+  </body>
+</html>
